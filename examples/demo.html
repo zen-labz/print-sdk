@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Zen Print SDK Demo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+
+      body {
+        margin: 0;
+        background: #0f141c;
+        color: #e5e7eb;
+      }
+
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+      }
+
+      p {
+        color: #94a3b8;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        margin: 16px 0;
+        font-size: 0.92rem;
+      }
+
+      input,
+      textarea,
+      button,
+      select {
+        font: inherit;
+      }
+
+      input,
+      textarea,
+      select {
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        border-radius: 10px;
+        background: #111827;
+        color: #f8fafc;
+        padding: 10px 12px;
+      }
+
+      textarea {
+        min-height: 120px;
+        font-family: Consolas, monospace;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0;
+      }
+
+      button {
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 14px;
+        background: #0284c7;
+        color: white;
+        cursor: pointer;
+      }
+
+      button.secondary {
+        background: rgba(148, 163, 184, 0.16);
+      }
+
+      pre {
+        background: #111827;
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 12px;
+        padding: 16px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.12);
+        font-size: 0.85rem;
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #64748b;
+      }
+
+      .dot.connected {
+        background: #22c55e;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Disconnected</span></div>
+      <h1>Zen Print SDK Demo</h1>
+      <p>
+        Uses <code>@zen-print/sdk</code> to connect to the local bridge, list printers, and send a raw test print.
+      </p>
+
+      <label>
+        Certificate fingerprint
+        <input id="fingerprint" placeholder="sha256:..." />
+      </label>
+
+      <label>
+        Private key PEM
+        <textarea id="privateKey" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+      </label>
+
+      <label>
+        Printer
+        <select id="printer">
+          <option value="">Connect and load printers...</option>
+        </select>
+      </label>
+
+      <div class="toolbar">
+        <button id="connectBtn">Connect</button>
+        <button id="listBtn" class="secondary">List printers</button>
+        <button id="printBtn">Print test receipt</button>
+        <button id="disconnectBtn" class="secondary">Disconnect</button>
+      </div>
+
+      <pre id="output">Ready.</pre>
+    </main>
+
+    <script type="module">
+      import {
+        ZenPrint,
+        ZenPrintError,
+      } from "../dist/index.js";
+
+      const output = document.getElementById("output");
+      const statusDot = document.getElementById("statusDot");
+      const statusText = document.getElementById("statusText");
+      const printerSelect = document.getElementById("printer");
+
+      let agent = null;
+
+      function log(message) {
+        output.textContent = `${output.textContent}\n${message}`.trim();
+      }
+
+      function setStatus(connected) {
+        statusDot.classList.toggle("connected", connected);
+        statusText.textContent = connected ? "Connected" : "Disconnected";
+      }
+
+      function createAgent() {
+        const certificateFingerprint = document.getElementById("fingerprint").value.trim();
+        const privateKeyPem = document.getElementById("privateKey").value.trim();
+
+        if (!certificateFingerprint || !privateKeyPem) {
+          throw new Error("Enter the certificate fingerprint and private key PEM.");
+        }
+
+        return new ZenPrint({
+          url: "ws://127.0.0.1:8181",
+          certificateFingerprint,
+          privateKeyPem,
+        });
+      }
+
+      function renderPrinters(printers) {
+        printerSelect.innerHTML = "";
+        for (const printer of printers) {
+          const option = document.createElement("option");
+          option.value = printer.name;
+          option.textContent = printer.isDefault
+            ? `${printer.name} (default)`
+            : printer.name;
+          printerSelect.appendChild(option);
+        }
+      }
+
+      document.getElementById("connectBtn").addEventListener("click", async () => {
+        output.textContent = "";
+        try {
+          agent?.disconnect();
+          agent = createAgent();
+          agent.onEvent((event) => {
+            if (event.type === "connected") {
+              setStatus(true);
+              log(`connected to ${event.url}`);
+            }
+            if (event.type === "disconnected") {
+              setStatus(false);
+              log("disconnected");
+            }
+            if (event.type === "error") {
+              log(`error: ${event.error.message}`);
+            }
+          });
+
+          await agent.connect();
+          const version = await agent.version();
+          log(`agent version: ${version.version} (${version.platform})`);
+        } catch (error) {
+          log(error instanceof Error ? error.message : String(error));
+        }
+      });
+
+      document.getElementById("listBtn").addEventListener("click", async () => {
+        if (!agent) {
+          log("Connect first.");
+          return;
+        }
+
+        try {
+          const printers = await agent.listPrinters();
+          renderPrinters(printers);
+          log(`found ${printers.length} printer(s)`);
+          log(JSON.stringify(printers, null, 2));
+        } catch (error) {
+          if (error instanceof ZenPrintError) {
+            log(`${error.code}: ${error.message}`);
+          } else {
+            log(error instanceof Error ? error.message : String(error));
+          }
+        }
+      });
+
+      document.getElementById("printBtn").addEventListener("click", async () => {
+        if (!agent) {
+          log("Connect first.");
+          return;
+        }
+
+        const printer = printerSelect.value;
+        if (!printer) {
+          log("Load printers and select one first.");
+          return;
+        }
+
+        try {
+          const bytes = new TextEncoder().encode("\x1B\x40SDK demo receipt\x0A\x0A\x0A");
+          const result = await agent.printRaw({ printer, data: bytes });
+          log(`print job ${result.jobId} sent (${result.bytes} bytes)`);
+        } catch (error) {
+          if (error instanceof ZenPrintError) {
+            log(`${error.code}: ${error.message}`);
+          } else {
+            log(error instanceof Error ? error.message : String(error));
+          }
+        }
+      });
+
+      document.getElementById("disconnectBtn").addEventListener("click", () => {
+        agent?.disconnect();
+        agent = null;
+        setStatus(false);
+        log("disconnected");
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,43 @@
+{
+  "name": "@zen-print/sdk",
+  "version": "0.1.0",
+  "description": "Browser SDK for Zen Print — local printer bridge",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "zen-print",
+    "print",
+    "escpos",
+    "zpl",
+    "websocket",
+    "raw-print"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zen-labz/print.git",
+    "directory": "sdk"
+  },
+  "bugs": {
+    "url": "https://github.com/zen-labz/print/issues"
+  },
+  "homepage": "https://github.com/zen-labz/print/tree/main/sdk#readme",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  }
+}
