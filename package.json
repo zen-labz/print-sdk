@@ -1,6 +1,6 @@
 {
   "name": "@zen-print/sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Browser SDK for Zen Print — local printer bridge",
   "type": "module",
   "main": "./dist/index.js",
@@ -26,13 +26,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zen-labz/print.git",
-    "directory": "sdk"
+    "url": "https://github.com/zen-labz/print-sdk"
   },
   "bugs": {
-    "url": "https://github.com/zen-labz/print/issues"
+    "url": "https://github.com/zen-labz/print-sdk/issues"
   },
-  "homepage": "https://github.com/zen-labz/print/tree/main/sdk#readme",
+  "homepage": "https://github.com/zen-labz/print-sdk/blob/main/README.md",
   "publishConfig": {
     "access": "public"
   },
