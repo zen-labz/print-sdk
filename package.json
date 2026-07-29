@@ -1,6 +1,6 @@
 {
   "name": "@zen-print/sdk",
-  "version": "0.1.2",
+  "version": "0.3.0",
   "description": "Browser SDK for Zen Print — local printer bridge",
   "type": "module",
   "main": "./dist/index.js",
