@@ -37,9 +37,11 @@
   },
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "demo": "npm run build && serve . -l 3000"
   },
   "devDependencies": {
+    "serve": "^14.2.4",
     "typescript": "^5.7.0"
   }
 }

@@ -92,9 +92,15 @@ export class ZenPrint {
   }
 
   async listPrinters(): Promise<PrinterInfo[]> {
-    const result = await this.request<{ printers: PrinterInfo[] }>(
+    const result = await this.request<{ printers?: PrinterInfo[] }>(
       "printers.list",
     );
+    if (!result || !Array.isArray(result.printers)) {
+      throw new ZenPrintError(
+        "INVALID_RESPONSE",
+        "Agent returned an invalid printers.list response",
+      );
+    }
     return result.printers;
   }
 

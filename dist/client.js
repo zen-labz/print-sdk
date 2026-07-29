@@ -52,6 +52,9 @@ export class ZenPrint {
     }
     async listPrinters() {
         const result = await this.request("printers.list");
+        if (!result || !Array.isArray(result.printers)) {
+            throw new ZenPrintError("INVALID_RESPONSE", "Agent returned an invalid printers.list response");
+        }
         return result.printers;
     }
     async defaultPrinter() {

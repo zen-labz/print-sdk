@@ -29,6 +29,13 @@
         color: #94a3b8;
       }
 
+      .helper {
+        display: block;
+        color: #64748b;
+        font-size: 0.85rem;
+        line-height: 1.4;
+      }
+
       label {
         display: grid;
         gap: 6px;
@@ -116,6 +123,7 @@
       <p>
         Uses <code>@zen-print/sdk</code> to connect to the local bridge, list printers, and send a raw test print.
       </p>
+      <p id="originHint" class="helper"></p>
 
       <label>
         Certificate fingerprint
@@ -125,6 +133,7 @@
       <label>
         Private key PEM
         <textarea id="privateKey" placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+        <span class="helper">From Zen Print Site Manager: Copy → Private key → Raw (not Base64, not the certificate).</span>
       </label>
 
       <label>
@@ -148,12 +157,13 @@
       import {
         ZenPrint,
         ZenPrintError,
-      } from "../dist/index.js";
+      } from "/dist/index.js";
 
       const output = document.getElementById("output");
       const statusDot = document.getElementById("statusDot");
       const statusText = document.getElementById("statusText");
       const printerSelect = document.getElementById("printer");
+      const originHint = document.getElementById("originHint");
 
       let agent = null;
 
@@ -161,9 +171,50 @@
         output.textContent = `${output.textContent}\n${message}`.trim();
       }
 
+      originHint.textContent = `Page origin: ${window.location.origin}. Add this exact value to the site certificate allowed origins if you restrict origins in Zen Print.`;
+
+      if (!globalThis.crypto?.subtle) {
+        log("Web Crypto is unavailable in this context. Open http://localhost:3000/examples/demo.html instead of file:// or a LAN IP.");
+      }
+
       function setStatus(connected) {
         statusDot.classList.toggle("connected", connected);
         statusText.textContent = connected ? "Connected" : "Disconnected";
+      }
+
+      function formatError(error) {
+        if (error instanceof ZenPrintError) {
+          const hints = {
+            INSECURE_CONTEXT:
+              "Open the demo at http://localhost:3000/examples/demo.html (secure context required for signing).",
+            INVALID_PRIVATE_KEY:
+              "Paste the PKCS#8 private key from Zen Print → Copy → Private key → Raw.",
+            ORIGIN_DENIED:
+              "Add this page origin to the certificate allowed origins in Zen Print Site Manager.",
+            SIGNATURE_INVALID:
+              "Check that the fingerprint and private key PEM belong to the same generated site certificate.",
+            CERT_NOT_TRUSTED:
+              "Import or generate the site certificate in Zen Print before using these credentials.",
+            UNSIGNED_REQUIRES_APPROVAL:
+              "Approve the request in the Zen Print app, or provide a valid fingerprint and private key.",
+            UNSUPPORTED_PLATFORM:
+              "Update Zen Print to a version with printer support for your OS.",
+          };
+          const hint = hints[error.code];
+          return hint
+            ? `${error.code}: ${error.message}\n${hint}`
+            : `${error.code}: ${error.message}`;
+        }
+
+        return error instanceof Error ? error.message : String(error);
+      }
+
+      async function loadPrinters() {
+        log("listing printers...");
+        const printers = await agent.listPrinters();
+        renderPrinters(printers);
+        log(`found ${printers.length} printer(s)`);
+        log(JSON.stringify(printers, null, 2));
       }
 
       function createAgent() {
@@ -215,8 +266,9 @@
           await agent.connect();
           const version = await agent.version();
           log(`agent version: ${version.version} (${version.platform})`);
+          await loadPrinters();
         } catch (error) {
-          log(error instanceof Error ? error.message : String(error));
+          log(formatError(error));
         }
       });
 
@@ -227,16 +279,9 @@
         }
 
         try {
-          const printers = await agent.listPrinters();
-          renderPrinters(printers);
-          log(`found ${printers.length} printer(s)`);
-          log(JSON.stringify(printers, null, 2));
+          await loadPrinters();
         } catch (error) {
-          if (error instanceof ZenPrintError) {
-            log(`${error.code}: ${error.message}`);
-          } else {
-            log(error instanceof Error ? error.message : String(error));
-          }
+          log(formatError(error));
         }
       });
 
@@ -257,11 +302,7 @@
           const result = await agent.printRaw({ printer, data: bytes });
           log(`print job ${result.jobId} sent (${result.bytes} bytes)`);
         } catch (error) {
-          if (error instanceof ZenPrintError) {
-            log(`${error.code}: ${error.message}`);
-          } else {
-            log(error instanceof Error ? error.message : String(error));
-          }
+          log(formatError(error));
         }
       });
 

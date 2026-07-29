@@ -21,17 +21,30 @@ Publishing runs automatically when a version tag is pushed (e.g. `v0.1.0`) or vi
 **Manual publish:**
 
 ```bash
-cd sdk
 npm run build
 npm publish --access public
 ```
 
-During local development in this monorepo:
+## Demo
+
+The demo page loads the built SDK from `/dist`. Serve the **repository root**, not the `examples/` folder.
 
 ```bash
-cd sdk
-npm run build
+npm install
+npm run demo
 ```
+
+Open [http://localhost:3000/examples/demo.html](http://localhost:3000/examples/demo.html).
+
+Zen Print must be running locally on `ws://127.0.0.1:8181`. Enter your certificate fingerprint and private key PEM from **Site Manager** in the Zen Print app.
+
+When generating a site certificate, include this demo origin in **Allowed origins**, for example:
+
+```text
+http://localhost:3000
+```
+
+Printers are listed automatically after connect. If listing fails, check the error hint in the demo output — common causes are a mismatched private key, a missing allowed origin, or an outdated Zen Print build on Linux.
 
 ## Quick start
 
@@ -90,10 +103,6 @@ zen.onEvent((event) => {
   }
 });
 ```
-
-## Example
-
-See `examples/demo.html` after running `npm run build`.
 
 ## Security note
 

@@ -4,7 +4,7 @@ export {
   ZenPrintError,
   ZenPrintTimeoutError,
 } from "./errors.js";
-export { buildCanonicalString, requiresAuth } from "./crypto.js";
+export { buildCanonicalString, canonicalParamsJson, normalizePrivateKeyPem, requiresAuth } from "./crypto.js";
 export type {
   AgentVersion,
   PingResult,
